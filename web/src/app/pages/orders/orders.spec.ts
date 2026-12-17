@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Order } from '../api/models';
+import { Order } from '../../api/models';
 import { OrdersPage } from './orders';
 
 const orders: Order[] = [

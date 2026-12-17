@@ -1,0 +1,65 @@
+<h1>Orders</h1>
+
+<form class="card" [formGroup]="form" (ngSubmit)="place()">
+  <h2>Place an order</h2>
+  <label>Customer <input formControlName="customerName" placeholder="Ada Lovelace" /></label>
+  <div formArrayName="lines">
+    @for (line of lines.controls; track line; let i = $index) {
+      <div class="line" [formGroupName]="i">
+        <select formControlName="productId" aria-label="Product">
+          <option value="" disabled>Choose a product</option>
+          @for (p of products.value(); track p.id) {
+            <option [value]="p.id" [disabled]="p.stock === 0">
+              {{ p.name }} ({{ p.priceCents | money }}, {{ p.stock }} in stock)
+            </option>
+          }
+        </select>
+        <input formControlName="quantity" type="number" min="1" aria-label="Quantity" />
+        @if (lines.length > 1) {
+          <button type="button" class="link danger" (click)="lines.removeAt(i)">Remove</button>
+        }
+      </div>
+    }
+  </div>
+  <div class="actions">
+    <button type="button" class="secondary" (click)="addLine()">Add line</button>
+    <button type="submit" [disabled]="form.invalid || busy()">Place order</button>
+  </div>
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+</form>
+
+<div class="filters">
+  @for (f of filters; track f) {
+    <button class="chip" [class.active]="filter() === f" (click)="filter.set(f)">{{ f }}</button>
+  }
+</div>
+
+<table>
+  <thead>
+    <tr><th>Date</th><th>Customer</th><th>Items</th><th class="num">Total</th><th>Status</th><th></th></tr>
+  </thead>
+  <tbody>
+    @for (o of visible(); track o.id) {
+      <tr [class.cancelled]="o.status === 'CANCELLED'">
+        <td>{{ o.createdAt | date: 'short' }}</td>
+        <td>{{ o.customerName }}</td>
+        <td>
+          @for (l of o.lines; track l.productId) {
+            <div>{{ l.quantity }} × {{ l.name }}</div>
+          }
+        </td>
+        <td class="num">{{ o.totalCents | money }}</td>
+        <td><span class="status" [attr.data-status]="o.status">{{ o.status }}</span></td>
+        <td>
+          @if (o.status === 'PLACED') {
+            <button class="link danger" (click)="cancel(o)">Cancel</button>
+          }
+        </td>
+      </tr>
+    } @empty {
+      <tr><td colspan="6" class="muted">No orders.</td></tr>
+    }
+  </tbody>
+</table>
