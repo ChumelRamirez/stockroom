@@ -3,6 +3,7 @@ package product_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"sync"
 	"sync/atomic"
@@ -31,7 +32,7 @@ func mongoStore(t *testing.T) *product.MongoStore {
 	if err != nil {
 		t.Fatal(err)
 	}
-	db := "stockroom_test_" + time.Now().Format("150405.000000")
+	db := fmt.Sprintf("stockroom_test_%d", time.Now().UnixNano()) // dots are not allowed in db names
 	t.Cleanup(func() {
 		_ = client.Database(db).Drop(context.Background())
 		_ = client.Disconnect(context.Background())
