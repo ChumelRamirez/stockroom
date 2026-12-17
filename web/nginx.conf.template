@@ -1,0 +1,25 @@
+# Rendered at container start by the nginx image: ${VARS} are replaced with
+# environment variables, so the same image works in Compose and Kubernetes.
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+
+    location /api/products {
+        proxy_pass ${INVENTORY_URL};
+    }
+
+    location /api/orders {
+        proxy_pass ${ORDERS_URL};
+    }
+
+    # Angular handles routing in the browser: send unknown paths to index.html.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Hashed bundles never change, so browsers may cache them for a year.
+    location ~* \.(js|css|woff2?)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+}

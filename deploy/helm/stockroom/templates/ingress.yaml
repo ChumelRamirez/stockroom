@@ -1,0 +1,28 @@
+{{- if .Values.ingress.enabled }}
+# Routes by path straight to each service, so API calls skip the web pod.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "stockroom.labels" . | nindent 4 }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          - path: /api/products
+            pathType: Prefix
+            backend:
+              service: { name: {{ .Release.Name }}-inventory, port: { number: 8081 } }
+          - path: /api/orders
+            pathType: Prefix
+            backend:
+              service: { name: {{ .Release.Name }}-orders, port: { number: 8082 } }
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: {{ .Release.Name }}-web, port: { number: 80 } }
+{{- end }}

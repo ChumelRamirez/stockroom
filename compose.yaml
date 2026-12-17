@@ -1,0 +1,47 @@
+# Runs the whole stack with one command:  docker compose up --build
+# Then open http://localhost:8080
+name: stockroom
+
+services:
+  mongo:
+    image: mongo:8.0
+    volumes:
+      - mongo-data:/data/db          # named volume: data survives `docker compose down`
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      retries: 10
+    # No ports published on purpose: only the services on this network can reach it.
+    # Uncomment to inspect it from Compass on your machine (pick a port other than
+    # 27017 if your standalone mongo container already uses it).
+    # ports: ["27018:27017"]
+
+  inventory:
+    build: ./inventory-service
+    environment:
+      MONGO_URI: mongodb://mongo:27017   # "mongo" resolves to the service above via Compose DNS
+      MONGO_DB: stockroom
+    depends_on:
+      mongo: { condition: service_healthy }
+    ports: ["8081:8081"]
+
+  orders:
+    build: ./orders-service
+    environment:
+      MONGO_URI: mongodb://mongo:27017/stockroom
+      INVENTORY_URL: http://inventory:8081
+    depends_on:
+      mongo: { condition: service_healthy }
+      inventory: { condition: service_started }
+    ports: ["8082:8082"]
+
+  web:
+    build: ./web
+    environment:
+      INVENTORY_URL: http://inventory:8081
+      ORDERS_URL: http://orders:8082
+    depends_on: [inventory, orders]
+    ports: ["8080:8080"]
+
+volumes:
+  mongo-data:

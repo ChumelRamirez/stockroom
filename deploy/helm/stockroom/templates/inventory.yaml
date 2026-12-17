@@ -1,0 +1,56 @@
+{{- $c := dict "root" . "component" "inventory" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "stockroom.fullname" $c }}
+  labels: {{- include "stockroom.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.inventory.replicas }}
+  selector:
+    matchLabels: {{- include "stockroom.selector" $c | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "stockroom.selector" $c | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: inventory
+          image: {{ include "stockroom.image" (dict "root" . "name" "inventory") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8081
+          env:
+            - name: MONGO_URI
+              valueFrom:
+                configMapKeyRef: { name: {{ .Release.Name }}-config, key: INVENTORY_MONGO_URI }
+            - name: MONGO_DB
+              valueFrom:
+                configMapKeyRef: { name: {{ .Release.Name }}-config, key: MONGO_DB }
+          # liveness: restart the container if the process hangs.
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          # readiness: only send traffic once MongoDB is reachable.
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+          resources: {{- toYaml .Values.inventory.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "stockroom.fullname" $c }}
+  labels: {{- include "stockroom.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "stockroom.selector" $c | nindent 4 }}
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http

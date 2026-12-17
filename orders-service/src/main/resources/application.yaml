@@ -1,0 +1,27 @@
+server:
+  port: ${PORT:8082}
+  shutdown: graceful
+
+spring:
+  application:
+    name: orders-service
+  mongodb:
+    uri: ${MONGO_URI:mongodb://localhost:27017/stockroom}
+  data:
+    mongodb:
+      auto-index-creation: true
+
+stockroom:
+  inventory:
+    base-url: ${INVENTORY_URL:http://localhost:8081}
+    timeout: 3s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true   # exposes /actuator/health/liveness and /readiness for Kubernetes

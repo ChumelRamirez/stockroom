@@ -1,0 +1,8 @@
+Stockroom is starting. Watch the pods come up:
+
+  kubectl get pods -l app.kubernetes.io/instance={{ .Release.Name }} -w
+
+Then open the dashboard:
+
+  kubectl port-forward svc/{{ .Release.Name }}-web 8080:80
+  # http://localhost:8080

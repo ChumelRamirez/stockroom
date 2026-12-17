@@ -1,0 +1,59 @@
+{{- $c := dict "root" . "component" "orders" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "stockroom.fullname" $c }}
+  labels: {{- include "stockroom.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.orders.replicas }}
+  selector:
+    matchLabels: {{- include "stockroom.selector" $c | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "stockroom.selector" $c | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: orders
+          image: {{ include "stockroom.image" (dict "root" . "name" "orders") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8082
+          env:
+            - name: MONGO_URI
+              valueFrom:
+                configMapKeyRef: { name: {{ .Release.Name }}-config, key: ORDERS_MONGO_URI }
+            - name: INVENTORY_URL
+              valueFrom:
+                configMapKeyRef: { name: {{ .Release.Name }}-config, key: INVENTORY_URL }
+          # The JVM takes a few seconds to start: the startup probe gives it up
+          # to 2 minutes before liveness checks begin.
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+          resources: {{- toYaml .Values.orders.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "stockroom.fullname" $c }}
+  labels: {{- include "stockroom.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "stockroom.selector" $c | nindent 4 }}
+  ports:
+    - name: http
+      port: 8082
+      targetPort: http

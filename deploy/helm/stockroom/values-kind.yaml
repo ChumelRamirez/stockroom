@@ -1,0 +1,11 @@
+# For a local kind cluster: use images built on your machine and loaded with
+# `kind load docker-image` (local/stockroom-*:dev), instead of pulling from a registry.
+image:
+  registry: local
+  tag: dev
+  pullPolicy: Never
+
+inventory:
+  replicas: 1
+orders:
+  replicas: 1

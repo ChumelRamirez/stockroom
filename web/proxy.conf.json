@@ -1,0 +1,4 @@
+{
+  "/api/products": { "target": "http://localhost:8081", "secure": false },
+  "/api/orders": { "target": "http://localhost:8082", "secure": false }
+}

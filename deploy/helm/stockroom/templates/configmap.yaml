@@ -1,0 +1,13 @@
+# Configuration shared by the app containers, injected as environment variables.
+# Changing it and running `helm upgrade` restarts the pods (see checksum/config).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+  labels: {{- include "stockroom.labels" . | nindent 4 }}
+data:
+  MONGO_DB: {{ .Values.mongodb.database | quote }}
+  INVENTORY_MONGO_URI: "mongodb://{{ include "stockroom.mongoHost" . }}:27017"
+  ORDERS_MONGO_URI: "mongodb://{{ include "stockroom.mongoHost" . }}:27017/{{ .Values.mongodb.database }}"
+  INVENTORY_URL: "http://{{ .Release.Name }}-inventory:8081"
+  ORDERS_URL: "http://{{ .Release.Name }}-orders:8082"
